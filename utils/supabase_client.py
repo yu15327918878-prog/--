@@ -20,18 +20,35 @@ def init_supabase(admin: bool = False) -> Client:
         key = os.getenv("SUPABASE_KEY")
         service_key = os.getenv("SUPABASE_SERVICE_KEY")
     
+    # Clean up values (remove whitespace and potential quotes)
+    if url:
+        url = url.strip().strip("'").strip('"')
+    if key:
+        key = key.strip().strip("'").strip('"')
+    if service_key:
+        service_key = service_key.strip().strip("'").strip('"')
+
     if not url:
         st.error("Supabase URL must be set in .env file or Streamlit secrets.")
         st.stop()
         
-    if admin and service_key:
-        return create_client(url, service_key)
-    
-    if not key:
-        st.error("Supabase Key must be set in .env file or Streamlit secrets.")
+    if not url.startswith("http"):
+        st.error(f"Invalid Supabase URL: {url}. It must start with http:// or https://")
         st.stop()
         
-    return create_client(url, key)
+    try:
+        if admin and service_key:
+            return create_client(url, service_key)
+        
+        if not key:
+            st.error("Supabase Key must be set in .env file or Streamlit secrets.")
+            st.stop()
+            
+        return create_client(url, key)
+    except Exception as e:
+        st.error(f"Failed to initialize Supabase client: {e}")
+        st.error(f"Check your URL: {url}")
+        st.stop()
 
 def get_supabase(admin: bool = False) -> Client:
     """Get Supabase client instance."""
